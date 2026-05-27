@@ -1,5 +1,4 @@
 import type { ComponentType } from "react";
-import type { ReadyLesson } from "./learning-path";
 
 type MdxModule = {
   default: ComponentType;
@@ -18,9 +17,15 @@ const lessonContentLoaders = {
     import("@/content/lessons/computing-mindset/errors-and-debugging.mdx") as Promise<MdxModule>,
   "computing-mindset/ai-as-tutor": () =>
     import("@/content/lessons/computing-mindset/ai-as-tutor.mdx") as Promise<MdxModule>,
-} satisfies Record<ReadyLesson["slug"], () => Promise<MdxModule>>;
+};
 
-export async function loadLessonContent(slug: ReadyLesson["slug"]): Promise<ComponentType> {
-  const mdxModule = await lessonContentLoaders[slug]();
+export async function loadLessonContent(slug: string): Promise<ComponentType> {
+  const loader = lessonContentLoaders[slug as keyof typeof lessonContentLoaders];
+
+  if (!loader) {
+    throw new Error(`No MDX content loader found for lesson slug: ${slug}`);
+  }
+
+  const mdxModule = await loader();
   return mdxModule.default;
 }
